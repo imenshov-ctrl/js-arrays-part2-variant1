@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Практична 7.2 — Алгоритми сортування</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e1117;
+  --surface: #161b22;
+  --card: #1c2230;
+  --border: #30363d;
+  --accent: #58a6ff;
+  --green: #3fb950;
+  --amber: #d29922;
+  --red: #f85149;
+  --purple: #bc8cff;
+  --teal: #39d353;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Manrope', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; }
+
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 28px; display: flex; align-items: center; justify-content: space-between; }
+.logo { font-family: var(--mono); font-size: 15px; color: var(--accent); }
+.logo span { color: var(--muted); font-weight: 400; }
+
+.tabs { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 28px; display: flex; gap: 0; }
+.tab { padding: 13px 18px; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all .2s; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+main { padding: 24px 28px; max-width: 1300px; margin: 0 auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* CARDS */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; margin-bottom: 18px; }
+.card-title { font-family: var(--mono); font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 14px; }
+
+/* BUTTONS */
+.btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; font-family: var(--sans); transition: all .18s; }
+.btn-blue { background: var(--accent); color: #0e1117; }
+.btn-blue:hover { filter: brightness(1.15); }
+.btn-green { background: var(--green); color: #0e1117; }
+.btn-green:hover { filter: brightness(1.1); }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+
+/* INPUTS */
+.inp { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 6px; font-size: 13px; font-family: var(--mono); outline: none; transition: border-color .2s; }
+.inp:focus { border-color: var(--accent); }
+
+/* ALGO COLORS */
+.c-bubble  { color: #f78166; }
+.c-selection { color: var(--amber); }
+.c-insertion { color: var(--green); }
+.c-merge   { color: var(--purple); }
+.c-quick   { color: var(--accent); }
+.bg-bubble  { background: rgba(247,129,102,.12); border-color: rgba(247,129,102,.3); }
+.bg-selection { background: rgba(210,153,34,.12); border-color: rgba(210,153,34,.3); }
+.bg-insertion { background: rgba(63,185,80,.12); border-color: rgba(63,185,80,.3); }
+.bg-merge   { background: rgba(188,140,255,.12); border-color: rgba(188,140,255,.3); }
+.bg-quick   { background: rgba(88,166,255,.12); border-color: rgba(88,166,255,.3); }
+
+/* COMPLEXITY TABLE */
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.comp-card { border-radius: 10px; padding: 16px 18px; border: 1px solid; }
+.comp-name { font-family: var(--mono); font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+.comp-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+.comp-lbl { color: var(--muted); }
+.comp-val { font-family: var(--mono); font-weight: 600; }
+
+/* VIZ */
+.viz-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+.viz-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+.viz-title { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+.viz-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.viz-bars { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+.bar { flex: 1; border-radius: 3px 3px 0 0; transition: height .15s, background .15s; min-width: 4px; }
+.bar-default { background: var(--border); }
+.bar-comparing { background: var(--amber); }
+.bar-swapping { background: var(--red); }
+.bar-sorted { background: var(--green); }
+.bar-pivot { background: var(--purple); }
+.viz-info { margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 20px; flex-wrap: wrap; }
+.viz-info span { color: var(--text); }
+
+/* BENCH */
+.bench-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+@media(max-width:700px){ .bench-grid { grid-template-columns: 1fr; } }
+.bench-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+.bench-algo { font-family: var(--mono); font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+.bench-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bench-size { font-family: var(--mono); font-size: 11px; color: var(--muted); width: 50px; }
+.bench-bar-bg { flex: 1; background: var(--card); border-radius: 3px; height: 6px; overflow: hidden; }
+.bench-bar { height: 100%; border-radius: 3px; transition: width .5s; }
+.bench-val { font-family: var(--mono); font-size: 11px; width: 70px; text-align: right; }
+
+/* COMPARISON TABLE */
+.cmp-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+.cmp-table th, .cmp-table td { padding: 9px 14px; border: 1px solid var(--border); text-align: center; }
+.cmp-table th { background: var(--surface); color: var(--muted); font-size: 11px; }
+.cmp-table td:first-child { text-align: left; font-weight: 700; }
+.win { color: var(--green); font-weight: 700; }
+.lose { color: var(--muted); }
+
+/* TOAST */
+#toast { position: fixed; bottom: 20px; right: 20px; background: var(--green); color: #0e1117; padding: 9px 18px; border-radius: 7px; font-size: 13px; font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 999; }
+#toast.show { opacity: 1; }
+
+.row-gap { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+.tag { display: inline-block; padding: 2px 9px; border-radius: 4px; font-family: var(--mono); font-size: 11px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">sort<span>.</span>algorithms <span>/ Варіант 1 / Практична 7.2</span></div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="tab('viz')">🎬 Візуалізація</div>
+  <div class="tab" onclick="tab('bench')">⚡ Бенчмарк</div>
+  <div class="tab" onclick="tab('complexity')">📐 Складність</div>
+</div>
+
+<main>
+
+<!-- ===== VISUALIZATION ===== -->
+<div class="panel active" id="panel-viz">
+
+  <div class="card">
+    <div class="card-title">Налаштування</div>
+    <div class="row-gap">
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Алгоритм</label>
+        <select class="inp" id="v-algo" onchange="resetViz()">
+          <option value="bubble">Bubble Sort</option>
+          <option value="selection">Selection Sort</option>
+          <option value="insertion">Insertion Sort</option>
+          <option value="merge">Merge Sort</option>
+          <option value="quick">Quick Sort</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Тип масиву</label>
+        <select class="inp" id="v-type" onchange="resetViz()">
+          <option value="random">Випадковий</option>
+          <option value="sorted">Відсортований</option>
+          <option value="reverse">Зворотній</option>
+          <option value="equal">Однакові елементи</option>
+          <option value="custom">Власний масив</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Розмір</label>
+        <select class="inp" id="v-size" onchange="resetViz()">
+          <option value="20">20</option>
+          <option value="40" selected>40</option>
+          <option value="60">60</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Швидкість</label>
+        <select class="inp" id="v-speed">
+          <option value="300">Повільно</option>
+          <option value="80" selected>Середньо</option>
+          <option value="20">Швидко</option>
+          <option value="1">Миттєво</option>
+        </select>
+      </div>
+      <div id="custom-wrap" style="display:none">
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Власні числа (через кому)</label>
+        <input class="inp" id="v-custom" placeholder="5,3,8,1,9,2" style="width:200px">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-blue" id="btn-start" onclick="startViz()">▶ Старт</button>
+      <button class="btn btn-ghost" onclick="resetViz()">↺ Скинути</button>
+      <button class="btn btn-ghost btn-sm" onclick="stepViz()" id="btn-step">Крок →</button>
+    </div>
+  </div>
+
+  <div class="viz-wrap">
+    <div class="viz-header">
+      <div class="viz-title" id="viz-algo-name">Bubble Sort</div>
+      <div class="viz-controls">
+        <div style="display:flex;gap:12px;font-size:11px;font-family:var(--mono);">
+          <span style="color:var(--amber)">■ Порівняння</span>
+          <span style="color:var(--red)">■ Обмін</span>
+          <span style="color:var(--purple)">■ Pivot</span>
+          <span style="color:var(--green)">■ Готово</span>
+        </div>
+      </div>
+    </div>
+    <div class="viz-bars" id="viz-bars"></div>
+    <div class="viz-info">
+      Порівнянь: <span id="vi-cmp">0</span>
+      Обмінів: <span id="vi-sw">0</span>
+      Крок: <span id="vi-step">0</span> / <span id="vi-total">0</span>
+      Статус: <span id="vi-status">Готовий</span>
+    </div>
+  </div>
+
+  <!-- Code snippet -->
+  <div class="card" id="code-card">
+    <div class="card-title">Реалізація</div>
+    <pre id="code-block" style="font-family:var(--mono);font-size:12px;line-height:1.7;color:var(--text);overflow-x:auto;white-space:pre-wrap;"></pre>
+  </div>
+</div>
+
+<!-- ===== BENCHMARK ===== -->
+<div class="panel" id="panel-bench">
+  <div class="card">
+    <div class="card-title">Налаштування бенчмарку</div>
+    <div class="row-gap">
+      <div>
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Тип масиву</label>
+        <select class="inp" id="b-type">
+          <option value="random">Випадковий</option>
+          <option value="sorted">Відсортований</option>
+          <option value="reverse">Зворотній</option>
+          <option value="equal">Однакові</option>
+        </select>
+      </div>
+      <button class="btn btn-green" onclick="runBenchmark()">▶ Запустити бенчмарк</button>
+      <span id="b-status" style="font-family:var(--mono);font-size:12px;color:var(--muted)"></span>
+    </div>
+  </div>
+
+  <div id="bench-results"></div>
+
+  <div id="bench-table-wrap" style="display:none" class="card">
+    <div class="card-title">Порівняльна таблиця (мс)</div>
+    <div style="overflow-x:auto"><table class="cmp-table" id="cmp-table"></table></div>
+    <div style="margin-top:14px;font-size:12px;color:var(--muted);line-height:1.8" id="bench-conclusion"></div>
+  </div>
+</div>
+
+<!-- ===== COMPLEXITY ===== -->
+<div class="panel" id="panel-complexity">
+  <div class="comp-grid">
+    <div class="comp-card bg-bubble">
+      <div class="comp-name c-bubble">Bubble Sort</div>
+      <div class="comp-row"><span class="comp-lbl">Best case</span><span class="comp-val" style="color:var(--green)">O(n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Average case</span><span class="comp-val" style="color:var(--amber)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Worst case</span><span class="comp-val" style="color:var(--red)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Пам'ять</span><span class="comp-val">O(1)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Стабільний</span><span class="comp-val" style="color:var(--green)">Так</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Порівнює сусідні елементи. Простий але повільний. З early-exit — O(n) на майже відсортованих.</div>
+    </div>
+    <div class="comp-card bg-selection">
+      <div class="comp-name c-selection">Selection Sort</div>
+      <div class="comp-row"><span class="comp-lbl">Best case</span><span class="comp-val" style="color:var(--amber)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Average case</span><span class="comp-val" style="color:var(--amber)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Worst case</span><span class="comp-val" style="color:var(--red)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Пам'ять</span><span class="comp-val">O(1)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Стабільний</span><span class="comp-val" style="color:var(--red)">Ні</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Щоразу знаходить мінімум у незбереженій частині. Мінімум обмінів — рівно n-1.</div>
+    </div>
+    <div class="comp-card bg-insertion">
+      <div class="comp-name c-insertion">Insertion Sort</div>
+      <div class="comp-row"><span class="comp-lbl">Best case</span><span class="comp-val" style="color:var(--green)">O(n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Average case</span><span class="comp-val" style="color:var(--amber)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Worst case</span><span class="comp-val" style="color:var(--red)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Пам'ять</span><span class="comp-val">O(1)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Стабільний</span><span class="comp-val" style="color:var(--green)">Так</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Вставляє елемент на правильну позицію. Ефективний для малих і майже відсортованих масивів.</div>
+    </div>
+    <div class="comp-card bg-merge">
+      <div class="comp-name c-merge">Merge Sort</div>
+      <div class="comp-row"><span class="comp-lbl">Best case</span><span class="comp-val" style="color:var(--green)">O(n log n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Average case</span><span class="comp-val" style="color:var(--green)">O(n log n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Worst case</span><span class="comp-val" style="color:var(--green)">O(n log n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Пам'ять</span><span class="comp-val" style="color:var(--amber)">O(n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Стабільний</span><span class="comp-val" style="color:var(--green)">Так</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Ділить масив навпіл, рекурсивно сортує, зливає. Гарантований O(n log n) але потребує O(n) пам'яті.</div>
+    </div>
+    <div class="comp-card bg-quick">
+      <div class="comp-name c-quick">Quick Sort</div>
+      <div class="comp-row"><span class="comp-lbl">Best case</span><span class="comp-val" style="color:var(--green)">O(n log n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Average case</span><span class="comp-val" style="color:var(--green)">O(n log n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Worst case</span><span class="comp-val" style="color:var(--red)">O(n²)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Пам'ять</span><span class="comp-val">O(log n)</span></div>
+      <div class="comp-row"><span class="comp-lbl">Стабільний</span><span class="comp-val" style="color:var(--red)">Ні</span></div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Вибирає pivot, ділить масив. Найшвидший на практиці. Worst case — вже відсортований масив з поганим pivot.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Тестування алгоритмів</div>
+    <div class="row-gap">
+      <button class="btn btn-blue" onclick="runTests()">▶ Запустити всі тести</button>
+    </div>
+    <div id="test-results" style="font-family:var(--mono);font-size:12px;line-height:2"></div>
+  </div>
+</div>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// ГЕНЕРАЦІЯ МАСИВІВ
+// ============================================================
+function genArray(type, size) {
+  size = parseInt(size);
+  switch(type) {
+    case 'random':  return Array.from({length:size}, ()=>Math.floor(Math.random()*size)+1);
+    case 'sorted':  return Array.from({length:size}, (_,i)=>i+1);
+    case 'reverse': return Array.from({length:size}, (_,i)=>size-i);
+    case 'equal':   return Array.from({length:size}, ()=>Math.floor(size/2));
+    default:        return Array.from({length:size}, ()=>Math.floor(Math.random()*size)+1);
+  }
+}
+
+// ============================================================
+// АЛГОРИТМИ З ПІДРАХУНКОМ КРОКІВ (для бенчмарку)
+// ============================================================
+
+// BUBBLE SORT — O(n²) avg/worst, O(n) best (з early exit)
+function bubbleSort(arr) {
+  const a = [...arr]; let cmp = 0, sw = 0;
+  for (let i = 0; i < a.length-1; i++) {
+    let swapped = false;
+    for (let j = 0; j < a.length-1-i; j++) {
+      cmp++;
+      if (a[j] > a[j+1]) { [a[j],a[j+1]]=[a[j+1],a[j]]; sw++; swapped=true; }
+    }
+    if (!swapped) break; // early exit — best case O(n)
+  }
+  return { sorted: a, cmp, sw };
+}
+
+// SELECTION SORT — O(n²) завжди
+function selectionSort(arr) {
+  const a = [...arr]; let cmp = 0, sw = 0;
+  for (let i = 0; i < a.length-1; i++) {
+    let minIdx = i;
+    for (let j = i+1; j < a.length; j++) { cmp++; if (a[j] < a[minIdx]) minIdx = j; }
+    if (minIdx !== i) { [a[i],a[minIdx]]=[a[minIdx],a[i]]; sw++; }
+  }
+  return { sorted: a, cmp, sw };
+}
+
+// INSERTION SORT — O(n²) avg/worst, O(n) best
+function insertionSort(arr) {
+  const a = [...arr]; let cmp = 0, sw = 0;
+  for (let i = 1; i < a.length; i++) {
+    const key = a[i]; let j = i-1;
+    while (j >= 0 && (cmp++, a[j] > key)) { a[j+1]=a[j]; j--; sw++; }
+    a[j+1] = key;
+  }
+  return { sorted: a, cmp, sw };
+}
+
+// MERGE SORT — O(n log n) завжди
+function mergeSort(arr) {
+  let cmp = 0, sw = 0;
+  function merge(left, right) {
+    const res = []; let i=0, j=0;
+    while (i<left.length && j<right.length) {
+      cmp++;
+      if (left[i] <= right[j]) { res.push(left[i++]); }
+      else { res.push(right[j++]); sw++; }
+    }
+    return [...res, ...left.slice(i), ...right.slice(j)];
+  }
+  function ms(a) {
+    if (a.length<=1) return a;
+    const mid = Math.floor(a.length/2);
+    return merge(ms(a.slice(0,mid)), ms(a.slice(mid)));
+  }
+  const sorted = ms([...arr]);
+  return { sorted, cmp, sw };
+}
+
+// QUICK SORT — O(n log n) avg, O(n²) worst
+function quickSort(arr) {
+  let cmp = 0, sw = 0;
+  function qs(a, lo, hi) {
+    if (lo >= hi) return;
+    const pivot = a[Math.floor((lo+hi)/2)];
+    let i=lo, j=hi;
+    while (i<=j) {
+      while ((cmp++, a[i]<pivot)) i++;
+      while ((cmp++, a[j]>pivot)) j--;
+      if (i<=j) { [a[i],a[j]]=[a[j],a[i]]; sw++; i++; j--; }
+    }
+    qs(a,lo,j); qs(a,i,hi);
+  }
+  const sorted = [...arr];
+  qs(sorted, 0, sorted.length-1);
+  return { sorted, cmp, sw };
+}
+
+// ============================================================
+// ВІЗУАЛІЗАЦІЯ
+// ============================================================
+const ALGOS = {
+  bubble: { name: 'Bubble Sort', color: '#f78166' },
+  selection: { name: 'Selection Sort', color: '#d29922' },
+  insertion: { name: 'Insertion Sort', color: '#3fb950' },
+  merge: { name: 'Merge Sort', color: '#bc8cff' },
+  quick: { name: 'Quick Sort', color: '#58a6ff' }
+};
+
+const CODE = {
+  bubble: `// Bubble Sort — O(n²) / O(n) best (з early exit)
+function bubbleSort(arr) {
+  const a = [...arr];
+  for (let i = 0; i < a.length - 1; i++) {
+    let swapped = false;
+    for (let j = 0; j < a.length - 1 - i; j++) {
+      if (a[j] > a[j + 1]) {
+        [a[j], a[j+1]] = [a[j+1], a[j]]; // обмін
+        swapped = true;
+      }
+    }
+    if (!swapped) break; // early exit оптимізація
+  }
+  return a;
+}`,
+  selection: `// Selection Sort — O(n²) завжди, мін. обмінів
+function selectionSort(arr) {
+  const a = [...arr];
+  for (let i = 0; i < a.length - 1; i++) {
+    let minIdx = i;
+    // знаходимо мінімум у незбереженій частині
+    for (let j = i + 1; j < a.length; j++) {
+      if (a[j] < a[minIdx]) minIdx = j;
+    }
+    if (minIdx !== i) {
+      [a[i], a[minIdx]] = [a[minIdx], a[i]];
+    }
+  }
+  return a;
+}`,
+  insertion: `// Insertion Sort — O(n²) / O(n) best
+function insertionSort(arr) {
+  const a = [...arr];
+  for (let i = 1; i < a.length; i++) {
+    const key = a[i];
+    let j = i - 1;
+    // зсуваємо елементи більші за key вправо
+    while (j >= 0 && a[j] > key) {
+      a[j + 1] = a[j];
+      j--;
+    }
+    a[j + 1] = key; // вставляємо на правильну позицію
+  }
+  return a;
+}`,
+  merge: `// Merge Sort — O(n log n) завжди, стабільний
+function mergeSort(arr) {
+  if (arr.length <= 1) return arr;
+  const mid = Math.floor(arr.length / 2);
+  const left  = mergeSort(arr.slice(0, mid));
+  const right = mergeSort(arr.slice(mid));
+  return merge(left, right);
+}
+function merge(left, right) {
+  const res = [];
+  let i = 0, j = 0;
+  while (i < left.length && j < right.length) {
+    if (left[i] <= right[j]) res.push(left[i++]);
+    else res.push(right[j++]);
+  }
+  return [...res, ...left.slice(i), ...right.slice(j)];
+}`,
+  quick: `// Quick Sort — O(n log n) avg, O(n²) worst
+function quickSort(arr, lo = 0, hi = arr.length - 1) {
+  if (lo >= hi) return arr;
+  const pivot = arr[Math.floor((lo + hi) / 2)];
+  let i = lo, j = hi;
+  while (i <= j) {
+    while (arr[i] < pivot) i++;
+    while (arr[j] > pivot) j--;
+    if (i <= j) {
+      [arr[i], arr[j]] = [arr[j], arr[i]]; // обмін
+      i++; j--;
+    }
+  }
+  quickSort(arr, lo, j);
+  quickSort(arr, i, hi);
+  return arr;
+}`
+};
+
+let vizSteps = [], vizIdx = 0, vizArr = [], vizRunning = false, vizTimer = null;
+
+function buildSteps(algo, arr) {
+  const steps = [];
+  const a = [...arr];
+
+  function snap(state, highlights, pivots, sorted) {
+    steps.push({ arr: [...a], highlights: highlights||[], pivots: pivots||[], sorted: sorted||[], state });
+  }
+
+  if (algo === 'bubble') {
+    let cmp=0,sw=0;
+    const sortedFrom = a.length;
+    for (let i=0;i<a.length-1;i++) {
+      let swapped=false;
+      for (let j=0;j<a.length-1-i;j++) {
+        cmp++;
+        snap(`Порівняємо [${j}]=${a[j]} і [${j+1}]=${a[j+1]}. Порівнянь: ${cmp}`,[j,j+1],[],Array.from({length:i},(_,k)=>a.length-1-k));
+        if (a[j]>a[j+1]) { [a[j],a[j+1]]=[a[j+1],a[j]]; sw++; swapped=true;
+          snap(`Обмін! Порівнянь: ${cmp}, Обмінів: ${sw}`,[j,j+1],[],Array.from({length:i},(_,k)=>a.length-1-k));
+        }
+      }
+      if (!swapped) break;
+    }
+    snap('Відсортовано!',[],[],Array.from({length:a.length},(_,i)=>i));
+  }
+
+  if (algo === 'selection') {
+    let cmp=0,sw=0;
+    for (let i=0;i<a.length-1;i++) {
+      let minIdx=i;
+      for (let j=i+1;j<a.length;j++) {
+        cmp++;
+        snap(`Шукаємо мінімум: a[${j}]=${a[j]} vs min=${a[minIdx]}. Порівнянь: ${cmp}`,[j,minIdx],[],Array.from({length:i},(_,k)=>k));
+        if (a[j]<a[minIdx]) minIdx=j;
+      }
+      if (minIdx!==i) { [a[i],a[minIdx]]=[a[minIdx],a[i]]; sw++;
+        snap(`Обмін мінімуму на позицію ${i}. Обмінів: ${sw}`,[i,minIdx],[],Array.from({length:i+1},(_,k)=>k));
+      }
+    }
+    snap('Відсортовано!',[],[],Array.from({length:a.length},(_,i)=>i));
+  }
+
+  if (algo === 'insertion') {
+    let cmp=0,sw=0;
+    for (let i=1;i<a.length;i++) {
+      const key=a[i]; let j=i-1;
+      snap(`Вставляємо key=${key} (позиція ${i})`,[i],[],Array.from({length:i},(_,k)=>k));
+      while (j>=0 && a[j]>key) {
+        cmp++; a[j+1]=a[j]; sw++;
+        snap(`Зсуваємо a[${j}]=${a[j]} вправо. Порівнянь: ${cmp}`,[j,j+1],[],Array.from({length:i},(_,k)=>k));
+        j--;
+      }
+      cmp++; a[j+1]=key;
+      snap(`Вставлено key=${key} на позицію ${j+1}`,[j+1],[],Array.from({length:i+1},(_,k)=>k));
+    }
+    snap('Відсортовано!',[],[],Array.from({length:a.length},(_,i)=>i));
+  }
+
+  if (algo === 'merge') {
+    let cmp=0;
+    function ms(lo,hi) {
+      if (lo>=hi) return;
+      const mid=Math.floor((lo+hi)/2);
+      snap(`Ділимо [${lo}..${hi}] → [${lo}..${mid}] і [${mid+1}..${hi}]`,
+        Array.from({length:hi-lo+1},(_,i)=>lo+i),[],[]);
+      ms(lo,mid); ms(mid+1,hi);
+      // merge
+      const left=a.slice(lo,mid+1), right=a.slice(mid+1,hi+1);
+      let i=0,j=0,k=lo;
+      while(i<left.length&&j<right.length){
+        cmp++;
+        if(left[i]<=right[j]) a[k++]=left[i++];
+        else a[k++]=right[j++];
+        snap(`Зливаємо [${lo}..${hi}], порівнянь: ${cmp}`,
+          Array.from({length:hi-lo+1},(_,i)=>lo+i),[],[]);
+      }
+      while(i<left.length) a[k++]=left[i++];
+      while(j<right.length) a[k++]=right[j++];
+    }
+    ms(0,a.length-1);
+    snap('Відсортовано!',[],[],Array.from({length:a.length},(_,i)=>i));
+  }
+
+  if (algo === 'quick') {
+    let cmp=0,sw=0;
+    function qs(lo,hi) {
+      if(lo>=hi) return;
+      const pivotIdx=Math.floor((lo+hi)/2), pivot=a[pivotIdx];
+      snap(`Pivot = a[${pivotIdx}] = ${pivot}`, [lo,hi],[pivotIdx],[]);
+      let i=lo,j=hi;
+      while(i<=j){
+        while((cmp++,a[i]<pivot)) i++;
+        while((cmp++,a[j]>pivot)) j--;
+        if(i<=j){ [a[i],a[j]]=[a[j],a[i]]; sw++;
+          snap(`Обмін a[${i}]↔a[${j}]. Порівнянь: ${cmp}`,[i,j],[pivotIdx],[]);
+          i++; j--;
+        }
+      }
+      qs(lo,j); qs(i,hi);
+    }
+    qs(0,a.length-1);
+    snap('Відсортовано!',[],[],Array.from({length:a.length},(_,i)=>i));
+  }
+
+  return steps;
+}
+
+function resetViz() {
+  clearInterval(vizTimer); vizRunning=false;
+  const type = document.getElementById('v-type').value;
+  document.getElementById('custom-wrap').style.display = type==='custom'?'':'none';
+  const algoKey = document.getElementById('v-algo').value;
+  const size = document.getElementById('v-size').value;
+  let arr;
+  if (type==='custom') {
+    const raw = document.getElementById('v-custom').value;
+    arr = raw.split(',').map(x=>parseInt(x.trim())).filter(x=>!isNaN(x));
+    if (!arr.length) arr = genArray('random',20);
+  } else {
+    arr = genArray(type, size);
+  }
+  vizArr = arr;
+  vizSteps = buildSteps(algoKey, arr);
+  vizIdx = 0;
+  document.getElementById('viz-algo-name').textContent = ALGOS[algoKey].name;
+  document.getElementById('code-block').textContent = CODE[algoKey];
+  document.getElementById('vi-total').textContent = vizSteps.length;
+  document.getElementById('vi-step').textContent = 0;
+  document.getElementById('vi-cmp').textContent = 0;
+  document.getElementById('vi-sw').textContent = 0;
+  document.getElementById('vi-status').textContent = 'Готовий';
+  document.getElementById('btn-start').textContent = '▶ Старт';
+  renderBars(vizArr, [], [], []);
+}
+
+function renderBars(arr, highlights, pivots, sorted) {
+  const max = Math.max(...arr, 1);
+  const wrap = document.getElementById('viz-bars');
+  wrap.innerHTML = arr.map((v,i) => {
+    let cls = 'bar bar-default';
+    if (sorted.includes(i)) cls = 'bar bar-sorted';
+    if (highlights.includes(i)) cls = 'bar bar-comparing';
+    if (pivots.includes(i)) cls = 'bar bar-pivot';
+    return `<div class="${cls}" style="height:${(v/max*100).toFixed(1)}%"></div>`;
+  }).join('');
+}
+
+function applyStep(idx) {
+  if (idx >= vizSteps.length) return;
+  const s = vizSteps[idx];
+  renderBars(s.arr, s.highlights, s.pivots, s.sorted);
+  document.getElementById('vi-step').textContent = idx+1;
+  document.getElementById('vi-status').textContent = s.state;
+  // count from step
+  let cmp=0,sw=0;
+  for(let k=0;k<=idx;k++){
+    const prev = vizSteps[k];
+    if(prev.highlights.length===2 && !prev.state.includes('Обмін') && !prev.state.includes('Зсув')) cmp++;
+    if(prev.state.includes('Обмін')||prev.state.includes('Зсув')) sw++;
+  }
+}
+
+function startViz() {
+  if (vizRunning) {
+    clearInterval(vizTimer); vizRunning=false;
+    document.getElementById('btn-start').textContent='▶ Продовжити';
+    return;
+  }
+  if (vizIdx >= vizSteps.length) { resetViz(); vizIdx=0; }
+  vizRunning = true;
+  document.getElementById('btn-start').textContent='⏸ Пауза';
+  const speed = parseInt(document.getElementById('v-speed').value);
+  vizTimer = setInterval(()=>{
+    if(vizIdx >= vizSteps.length){ clearInterval(vizTimer); vizRunning=false;
+      document.getElementById('btn-start').textContent='↺ Повторити'; return; }
+    applyStep(vizIdx++);
+  }, speed);
+}
+
+function stepViz() {
+  clearInterval(vizTimer); vizRunning=false;
+  document.getElementById('btn-start').textContent='▶ Продовжити';
+  if (vizIdx < vizSteps.length) applyStep(vizIdx++);
+}
+
+// ============================================================
+// BENCHMARK
+// ============================================================
+const SIZES = [100, 1000, 5000];
+const ALGO_LIST = [
+  {key:'bubble', fn:bubbleSort, label:'Bubble Sort', color:'#f78166'},
+  {key:'selection', fn:selectionSort, label:'Selection Sort', color:'#d29922'},
+  {key:'insertion', fn:insertionSort, label:'Insertion Sort', color:'#3fb950'},
+  {key:'merge', fn:mergeSort, label:'Merge Sort', color:'#bc8cff'},
+  {key:'quick', fn:quickSort, label:'Quick Sort', color:'#58a6ff'},
+];
+
+async function runBenchmark() {
+  const type = document.getElementById('b-type').value;
+  document.getElementById('b-status').textContent = 'Виконується...';
+  document.getElementById('bench-results').innerHTML = '';
+  await new Promise(r=>setTimeout(r,30));
+
+  const results = {}; // algo -> [{size,time,cmp,sw}]
+  ALGO_LIST.forEach(a => results[a.key]=[]);
+
+  for (const size of SIZES) {
+    const arr = genArray(type, size);
+    for (const algo of ALGO_LIST) {
+      const t0 = performance.now();
+      const res = algo.fn(arr);
+      const t1 = performance.now();
+      results[algo.key].push({size, time:(t1-t0).toFixed(2), cmp:res.cmp, sw:res.sw});
+    }
+  }
+
+  // Cards
+  document.getElementById('bench-results').innerHTML = `
+    <div class="bench-grid">
+      ${ALGO_LIST.map(algo => `
+        <div class="bench-card">
+          <div class="bench-algo" style="color:${algo.color}">${algo.label}</div>
+          ${results[algo.key].map(r => {
+            const maxTime = Math.max(...ALGO_LIST.map(a=>parseFloat(results[a.key].find(x=>x.size===r.size).time)));
+            const pct = Math.max(2, (parseFloat(r.time)/maxTime*100).toFixed(0));
+            return `
+            <div class="bench-row">
+              <div class="bench-size">n=${r.size<1000?r.size:r.size/1000+'k'}</div>
+              <div class="bench-bar-bg"><div class="bench-bar" style="width:${pct}%;background:${algo.color}"></div></div>
+              <div class="bench-val" style="color:${algo.color}">${r.time}мс</div>
+            </div>`;
+          }).join('')}
+          <div style="font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:8px">
+            Порівнянь (n=5000): ${Number(results[algo.key][2].cmp).toLocaleString('uk')}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  // Table
+  document.getElementById('bench-table-wrap').style.display='block';
+  const header = `<tr><th>Алгоритм</th>${SIZES.map(s=>`<th>n=${s} (мс)</th>`).join('')}<th>Порівнянь (n=5k)</th></tr>`;
+  const rows = ALGO_LIST.map(algo => {
+    const times = results[algo.key].map(r=>parseFloat(r.time));
+    const minTime = Math.min(...ALGO_LIST.map(a=>parseFloat(results[a.key].find(x=>x.size===5000).time)));
+    const isBest = parseFloat(results[algo.key][2].time) === minTime;
+    return `<tr>
+      <td style="color:${algo.color}">${algo.label}</td>
+      ${times.map(t=>`<td class="${t===Math.min(...ALGO_LIST.map(a=>parseFloat(results[a.key][times.indexOf(t)].time)))?'win':'lose'}">${t}</td>`).join('')}
+      <td>${Number(results[algo.key][2].cmp).toLocaleString('uk')}</td>
+    </tr>`;
+  });
+  document.getElementById('cmp-table').innerHTML = header + rows.join('');
+
+  const fastest5k = ALGO_LIST.reduce((best,a)=>
+    parseFloat(results[a.key][2].time)<parseFloat(results[best.key][2].time)?a:best, ALGO_LIST[0]);
+  document.getElementById('bench-conclusion').innerHTML = `
+    💡 <b style="color:var(--text)">Висновок для типу «${type}»:</b><br>
+    — Найшвидший на n=5000: <b style="color:${fastest5k.color}">${fastest5k.label}</b><br>
+    — Bubble/Selection/Insertion — O(n²): повільні на великих масивах<br>
+    — Merge Sort: стабільний O(n log n), але витрачає O(n) пам'яті<br>
+    — Quick Sort: найкращий на практиці, але O(n²) на вже відсортованому масиві
+  `;
+
+  document.getElementById('b-status').textContent = '✓ Готово';
+  toast('✅ Бенчмарк завершено');
+}
+
+// ============================================================
+// ТЕСТИ
+// ============================================================
+function runTests() {
+  const cases = [
+    { label:'Порожній масив',    arr:[] },
+    { label:'1 елемент',         arr:[42] },
+    { label:'2 елементи',        arr:[5,1] },
+    { label:'Вже відсортований', arr:[1,2,3,4,5] },
+    { label:'Зворотній порядок', arr:[5,4,3,2,1] },
+    { label:'Однакові елементи', arr:[3,3,3,3] },
+    { label:'Від\'ємні числа',   arr:[-3,1,-7,4,0,-1] },
+    { label:'Випадковий 10',     arr:genArray('random',10) },
+  ];
+  const expected = cases.map(c => [...c.arr].sort((a,b)=>a-b));
+  let html = '';
+  for (const algo of ALGO_LIST) {
+    html += `<div style="margin-bottom:12px;color:${algo.color};font-weight:700">${algo.label}:</div>`;
+    for (let i=0;i<cases.length;i++) {
+      const res = algo.fn(cases[i].arr);
+      const pass = JSON.stringify(res.sorted)===JSON.stringify(expected[i]);
+      html += `<div style="padding-left:16px">${pass?'✅':'❌'} ${cases[i].label}</div>`;
+    }
+    html += '<br>';
+  }
+  document.getElementById('test-results').innerHTML = html;
+  toast('✅ Тести виконано');
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function tab(name) {
+  const names = ['viz','bench','complexity'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+document.getElementById('v-type').addEventListener('change',()=>{
+  document.getElementById('custom-wrap').style.display=
+    document.getElementById('v-type').value==='custom'?'':'none';
+});
+
+// INIT
+resetViz();
+</script>
+</body>
+</html>
